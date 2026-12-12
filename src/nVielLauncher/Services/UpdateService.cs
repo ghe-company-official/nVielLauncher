@@ -69,6 +69,14 @@ public sealed class UpdateService : IDisposable
     private DateTime _cachedAt;
     private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(5);
 
+    // One client-mod download at a time: the startup prefetch and the update dialog
+    // share the same task instead of writing the same .part file from two places.
+    private readonly object _modSync = new();
+    private Task<string>? _modTask;
+    private string? _modTaskKey;
+    private CancellationTokenSource? _modCts;
+    private TransferProgress? _modTransfer;
+
     public UpdateService()
     {
         var handler = new SocketsHttpHandler
@@ -440,7 +448,8 @@ public sealed class UpdateService : IDisposable
         UpdateInfo info,
         IProgress<double>? progress,
         CancellationToken ct,
-        IProgress<string>? stage = null)
+        IProgress<string>? stage = null,
+        TransferProgress? transfer = null)
     {
         Directory.CreateDirectory(AppPaths.UpdateDirectory);
 
@@ -471,7 +480,7 @@ public sealed class UpdateService : IDisposable
         if (string.IsNullOrWhiteSpace(url))
             throw new InvalidOperationException("В релизе не указана ссылка на файл обновления.");
 
-        await DownloadAssetAsync(url, destination, info.Size, token, progress, ct);
+        await DownloadAssetAsync(url, destination, info.Size, token, progress, ct, transfer);
 
         progress?.Report(1d);
         stage?.Report("3 / 4 · Подпись, размер, PE-заголовок, версия и SHA-256");
@@ -491,14 +500,107 @@ public sealed class UpdateService : IDisposable
         return destination;
     }
 
+    /// <summary>Live progress of the client-mod download that is currently in flight.</summary>
+    public TransferProgress? ClientModTransfer
+    {
+        get { lock (_modSync) return _modTransfer; }
+    }
+
     /// <summary>
-    /// Downloads the client mod jar into the resumable update cache and verifies its
-    /// SHA-256. An already cached file with a matching hash is reused without network.
+    /// Starts downloading the client mod without blocking the caller. The update
+    /// dialog joins this task, so the file is already on disk when the user agrees.
+    /// A failure is kept in the task and retried by the next call.
     /// </summary>
+    public Task<string> PrefetchClientModAsync(ClientModInfo mod)
+    {
+        lock (_modSync)
+        {
+            var key = ModKey(mod);
+            if (_modTask is { IsCompleted: false } && _modTaskKey == key)
+                return _modTask;
+
+            var previous = _modTask;
+            _modCts?.Cancel();
+
+            _modCts = new CancellationTokenSource();
+            _modTransfer = new TransferProgress();
+            _modTaskKey = key;
+
+            var token = _modCts.Token;
+            var transfer = _modTransfer;
+
+            // Wait for a cancelled predecessor so two loops never write the same .part.
+            _modTask = Task.Run(async () =>
+            {
+                await WaitQuietlyAsync(previous).ConfigureAwait(false);
+                return await DownloadClientModCoreAsync(mod, transfer, token).ConfigureAwait(false);
+            }, token);
+
+            return _modTask;
+        }
+    }
+
+    /// <summary>Stops the shared prefetch and the dialog download at the same time.</summary>
+    public void CancelClientModDownload()
+    {
+        lock (_modSync) _modCts?.Cancel();
+    }
+
     public async Task<string> DownloadClientModAsync(
         ClientModInfo mod,
         IProgress<double>? progress,
         IProgress<string>? stage,
+        CancellationToken ct,
+        TransferProgress? transfer = null)
+    {
+        var key = ModKey(mod);
+        Task<string> task;
+        TransferProgress monitor;
+
+        lock (_modSync)
+        {
+            if (_modTask is { IsCompleted: false } && _modTaskKey == key)
+            {
+                task = _modTask;
+                monitor = _modTransfer ?? new TransferProgress();
+            }
+            else
+            {
+                var previous = _modTask;
+                _modCts?.Cancel();
+
+                _modCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                _modTransfer = transfer ?? new TransferProgress();
+                monitor = _modTransfer;
+                _modTaskKey = key;
+
+                var token = _modCts.Token;
+                task = _modTask = Task.Run(async () =>
+                {
+                    await WaitQuietlyAsync(previous).ConfigureAwait(false);
+                    return await DownloadClientModCoreAsync(mod, monitor, token).ConfigureAwait(false);
+                }, token);
+
+                stage?.Report("Скачивание клиентского мода");
+            }
+        }
+
+        // Cancelling the dialog must also stop the shared background transfer.
+        using var registration = ct.Register(CancelClientModDownload);
+
+        while (!task.IsCompleted)
+        {
+            progress?.Report(monitor.Fraction);
+            await Task.WhenAny(task, Task.Delay(250)).ConfigureAwait(false);
+        }
+
+        progress?.Report(monitor.Fraction);
+        return await task.ConfigureAwait(false);
+    }
+
+    private async Task<string> DownloadClientModCoreAsync(
+        ClientModInfo mod,
+        TransferProgress transfer,
         CancellationToken ct)
     {
         Directory.CreateDirectory(AppPaths.ClientModsCacheDirectory);
@@ -510,13 +612,13 @@ public sealed class UpdateService : IDisposable
             (mod.Size <= 0 || new FileInfo(destination).Length == mod.Size) &&
             await Sha256MatchesAsync(destination, mod.Sha256, ct))
         {
-            progress?.Report(1d);
-            stage?.Report("Мод уже скачан · проверяем хэш");
+            transfer.Begin(mod.Size > 0 ? mod.Size : new FileInfo(destination).Length,
+                new FileInfo(destination).Length);
+            transfer.Finish();
             return destination;
         }
 
         TryDelete(destination);
-        stage?.Report("Скачивание клиентского мода");
 
         var url = !string.IsNullOrWhiteSpace(mod.ApiUrl) ? mod.ApiUrl : mod.DownloadUrl;
         if (string.IsNullOrWhiteSpace(url))
@@ -526,9 +628,9 @@ public sealed class UpdateService : IDisposable
             ? (await GetSourceAsync(ct)).Token
             : "";
 
-        await DownloadAssetAsync(url, destination, mod.Size, token, progress, ct);
+        Log.Write("UPDATE: скачиваю клиентский мод " + mod.Version);
+        await DownloadAssetAsync(url, destination, mod.Size, token, null, ct, transfer);
 
-        stage?.Report("Проверка SHA-256 клиентского мода");
         if (!await Sha256MatchesAsync(destination, mod.Sha256, ct))
         {
             TryDelete(destination);
@@ -536,9 +638,28 @@ public sealed class UpdateService : IDisposable
             throw new InvalidOperationException("Контрольная сумма клиентского мода не совпадает.");
         }
 
-        progress?.Report(1d);
+        transfer.Finish();
+        Log.Write("UPDATE: клиентский мод " + mod.Version + " скачан и проверен");
         return destination;
     }
+
+    private static async Task WaitQuietlyAsync(Task? task)
+    {
+        if (task is null) return;
+
+        try
+        {
+            await task.ConfigureAwait(false);
+        }
+        catch
+        {
+            // The previous transfer was cancelled or failed; its .part is resumed here.
+        }
+    }
+
+    private static string ModKey(ClientModInfo mod) =>
+        mod.Version + "|" + mod.Size.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+        "|" + (mod.Sha256 ?? "");
 
     internal static async Task<bool> Sha256MatchesAsync(
         string path,
@@ -657,7 +778,8 @@ public sealed class UpdateService : IDisposable
         long expectedSize,
         string token,
         IProgress<double>? progress,
-        CancellationToken ct)
+        CancellationToken ct,
+        TransferProgress? transfer = null)
     {
         var temp = destination + ".part";
         var existing = File.Exists(temp) ? new FileInfo(temp).Length : 0;
@@ -670,6 +792,8 @@ public sealed class UpdateService : IDisposable
         if (expectedSize > 0 && existing == expectedSize)
         {
             File.Move(temp, destination, overwrite: true);
+            transfer?.Begin(expectedSize, expectedSize);
+            transfer?.Finish();
             progress?.Report(1d);
             return;
         }
@@ -749,6 +873,8 @@ public sealed class UpdateService : IDisposable
                 var total = response.Content.Headers.ContentRange?.Length
                             ?? (contentLength > 0 ? existing + contentLength : expectedSize);
 
+                transfer?.Begin(total > 0 ? total : expectedSize, existing);
+
                 await using (var source = await response.Content.ReadAsStreamAsync(ct))
                 await using (var target = new FileStream(temp,
                                  resumed ? FileMode.Append : FileMode.Create,
@@ -762,6 +888,7 @@ public sealed class UpdateService : IDisposable
                     {
                         await target.WriteAsync(buffer.AsMemory(0, count), ct);
                         read += count;
+                        transfer?.Advance(count);
 
                         if (total > 0)
                             progress?.Report(Math.Clamp((double)read / total, 0, 1));
@@ -772,6 +899,7 @@ public sealed class UpdateService : IDisposable
                     throw new IOException("Размер скачанного файла не совпадает с релизом.");
 
                 File.Move(temp, destination, overwrite: true);
+                transfer?.Finish();
                 progress?.Report(1d);
                 return;
             }

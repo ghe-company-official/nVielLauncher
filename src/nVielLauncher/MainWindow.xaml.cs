@@ -223,6 +223,19 @@ public partial class MainWindow : Window
             var key = (update?.Tag ?? "mod") + "|" + (mod?.Version ?? "");
             if (!manual && !_promptedUpdateTags.Add(key)) return result;
 
+            // Start the mod download before the dialog is shown: the window joins the
+            // same task, so the jar is on disk (or resumable) while the user reads notes.
+            if (mod is not null)
+            {
+                var prefetch = AppServices.Updates.PrefetchClientModAsync(mod);
+                _ = prefetch.ContinueWith(
+                    t => Log.Write("UPDATE: предзагрузка мода не удалась: " +
+                                   t.Exception?.GetBaseException().Message),
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted,
+                    TaskScheduler.Default);
+            }
+
             _updateDialogOpen = true;
             Log.Write(update is not null
                 ? "UPDATE: доступно " + update.Tag + ", открываю окно."

@@ -83,7 +83,7 @@
                        Margin="0,22,0,0" />
 
             <TextBlock Grid.Row="2"
-                       Text="Файл будет скачан, проверен по цифровой подписи и лаунчер перезапустится."
+                       Text="Скачивание идёт автоматически: файл проверится по цифровой подписи, после чего его можно установить."
                        FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
                        Margin="0,8,0,0" />
 
@@ -113,9 +113,20 @@
             <ProgressBar Grid.Row="5" x:Name="UpdateProgress" Style="{StaticResource SlimProgress}"
                          Value="0" Margin="0,18,0,0" Visibility="Collapsed" />
 
-            <TextBlock Grid.Row="6" x:Name="StatusText" FontSize="10.5"
-                       Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
-                       Margin="0,9,0,0" Visibility="Collapsed" />
+            <Grid Grid.Row="6" Margin="0,9,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="StatusText" FontSize="10.5"
+                           Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
+                           Visibility="Collapsed" />
+
+                <TextBlock Grid.Column="1" x:Name="SpeedText" FontSize="10.5"
+                           Foreground="{DynamicResource TextMutedBrush}" TextAlignment="Right"
+                           Margin="12,0,0,0" Visibility="Collapsed" />
+            </Grid>
 
             <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
                 <Button x:Name="LaterButton" Style="{StaticResource SmallGhostButton}"

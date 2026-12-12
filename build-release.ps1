@@ -75,9 +75,12 @@ $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 
 # ------------------------------------------------------------------ client mod + manifest
 
-$embedded = Join-Path $root "src\nVielLauncher\embedded\nviel-1.0.0.jar"
+$embeddedDir = Join-Path $root "src\nVielLauncher\embedded"
+$embedded = Get-ChildItem $embeddedDir -Filter "nviel-*.jar" -File -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1 -ExpandProperty FullName
 if (-not $ModJar) {
-    $ModJar = if (Test-Path $embedded) { $embedded } else { "" }
+    $ModJar = if ($embedded) { $embedded } else { "" }
 }
 
 $modFile = $null

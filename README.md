@@ -6,7 +6,7 @@
 оффлайн-вход, моды с Modrinth, сборки `.mrpack`, сервера, профили, обучение и
 диагностика падений.
 
-Текущая версия: **1.2.5 Global**.
+Текущая версия: **1.2.6 Global** («Fast Lane»).
 
 ## Возможности
 
@@ -33,6 +33,7 @@
   профиль, активный инстанс и последний запуск; журнал и папки — в настройках;
 - автообновление из приватного GitHub Releases с проверкой detached-подписи ECDSA,
   размера, PE-заголовка, версии и SHA-256;
+- фоновая предзагрузка обновлений, живой прогресс, скорость и оставшееся время;
 - health-check после обновления и автоматический откат на предыдущую версию.
 
 ## nVielRE
@@ -51,19 +52,22 @@ single-instance mutex, поэтому может работать паралле
 При запуске и затем раз в 6 часов лаунчер проверяет последний GitHub Release приватного
 `ghe-company-official/nVielLauncher-releases`. Если доступна новая версия лаунчера или
 клиентского мода, появляется окно **«Что нового»** с версиями, размером и списком
-изменений; кнопки **«Обновить всё»** / **«Позже»**. В настройках есть кнопка
-**«Проверить обновления»**, чтобы не ждать автопроверки при запуске.
+изменений; кнопки **«Обновить всё»** / **«Позже»**. Клиентский мод начинает
+скачиваться сразу после проверки, ещё до нажатия кнопки: окно показывает проценты,
+скорость и оставшееся время, а установка начинается с уже готового файла. Если окно
+закрыть, загрузка продолжится в фоне и следующий запуск откроется с готовым jar.
+В настройках есть кнопка **«Проверить обновления»**, чтобы не ждать автопроверки.
 
 Единый источник версий — подписанный `manifest.json` в релизе:
 
 ```json
 {
   "schema": 1,
-  "launcher": { "version": "1.2.5", "asset": "nVielLauncher.exe", "sha256": "…", "size": 0 },
+  "launcher": { "version": "1.2.6", "asset": "nVielLauncher.exe", "sha256": "…", "size": 0 },
   "client_mod": {
-    "version": "1.0.0",
-    "asset": "nviel-1.0.0.jar",
-    "file_name": "nviel-1.0.0.jar",
+    "version": "26.12.12",
+    "asset": "nviel-26.12.12.jar",
+    "file_name": "nviel-26.12.12.jar",
     "sha256": "…",
     "size": 0,
     "notes": "Что нового в моде"
@@ -118,15 +122,15 @@ GET https://updates.example.com/nviel/latest?channel=stable
 
 ```json
 {
-  "version": "1.2.5",
-  "tag": "v1.2.5",
-  "name": "nViel Launcher 1.2.5 Global",
+  "version": "1.2.6",
+  "tag": "v1.2.6",
+  "name": "nViel Launcher 1.2.6 Global",
   "notes": "Что нового...",
   "download_url": "https://updates.example.com/nviel/nVielLauncher.exe",
   "signature_url": "https://updates.example.com/nviel/nVielLauncher.exe.sig",
   "size": 84483337,
   "sha256": "…",
-  "release_url": "https://github.com/…/releases/tag/v1.2.5"
+  "release_url": "https://github.com/…/releases/tag/v1.2.6"
 }
 ```
 
@@ -139,9 +143,9 @@ ECDSA-подпись, поэтому relay не может подменить ex
 1. Приватный репозиторий: `ghe-company-official/nVielLauncher-releases`.
 2. Fine-grained token для лаунчера: только этот репозиторий, `Contents: Read`.
 3. Для публикации нужен отдельный token с `Contents: Read and write`; в лаунчер его не вставляйте.
-4. Соберите и подпишите exe, создайте Release с тегом версии (например, `v1.2.5`) и
+4. Соберите и подпишите exe, создайте Release с тегом версии (например, `v1.2.6`) и
    прикрепите `nVielLauncher.exe`, `nVielLauncher.exe.sig`, `manifest.json`,
-   `manifest.json.sig` и `nviel-1.0.0.jar`.
+   `manifest.json.sig` и `nviel-26.12.12.jar`.
 
 Публичный исходный репозиторий `nVielLauncher` не используется для обновлений и не
 содержит exe/jar/секретов.
