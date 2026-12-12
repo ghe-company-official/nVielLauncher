@@ -89,7 +89,7 @@ exe. Неподписанный или повреждённый манифест
 3. SHA-256 (из манифеста или digest GitHub);
 4. detached-подпись ECDSA P-256 по SHA-256.
 
-Клиентский мод скачивается в `%APPDATA%\.nviel\update\mods`, проверяется по SHA-256 и
+Клиентский мод скачивается в `%LOCALAPPDATA%\nViel Launcher\update\mods`, проверяется по SHA-256 и
 ставится сразу во все инстансы. Предыдущий jar сохраняется в
 `%APPDATA%\.nviel\backups\mod-updates`; старые `nViel*.jar` удаляются, чтобы Fabric не
 загружал две версии. Если игра падает сразу после обновления, nVielRE предлагает
