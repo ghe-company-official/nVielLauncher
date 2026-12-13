@@ -6,7 +6,7 @@
 оффлайн-вход, моды с Modrinth, сборки `.mrpack`, сервера, профили, обучение и
 диагностика падений.
 
-Текущая версия: **1.2.6 Global** («Fast Lane»).
+Текущая версия: **1.2.7 Global** («Circle»).
 
 ## Возможности
 
@@ -34,7 +34,10 @@
 - автообновление из приватного GitHub Releases с проверкой detached-подписи ECDSA,
   размера, PE-заголовка, версии и SHA-256;
 - фоновая предзагрузка обновлений, живой прогресс, скорость и оставшееся время;
-- health-check после обновления и автоматический откат на предыдущую версию.
+- health-check после обновления и автоматический откат на предыдущую версию;
+- друзья nViel: код друга `NV1-…`, список друзей, создание группы до запуска игры
+  и вход по коду-приглашению `NVI1-…`; лаунчер сам включает модуль Friends и
+  восстанавливает выбранный режим при старте.
 
 ## nVielRE
 
@@ -63,7 +66,7 @@ single-instance mutex, поэтому может работать паралле
 ```json
 {
   "schema": 1,
-  "launcher": { "version": "1.2.6", "asset": "nVielLauncher.exe", "sha256": "…", "size": 0 },
+  "launcher": { "version": "1.2.7", "asset": "nVielLauncher.exe", "sha256": "…", "size": 0 },
   "client_mod": {
     "version": "26.12.12",
     "asset": "nviel-26.12.12.jar",
@@ -122,15 +125,15 @@ GET https://updates.example.com/nviel/latest?channel=stable
 
 ```json
 {
-  "version": "1.2.6",
-  "tag": "v1.2.6",
-  "name": "nViel Launcher 1.2.6 Global",
+  "version": "1.2.7",
+  "tag": "v1.2.7",
+  "name": "nViel Launcher 1.2.7 Global",
   "notes": "Что нового...",
   "download_url": "https://updates.example.com/nviel/nVielLauncher.exe",
   "signature_url": "https://updates.example.com/nviel/nVielLauncher.exe.sig",
   "size": 84483337,
   "sha256": "…",
-  "release_url": "https://github.com/…/releases/tag/v1.2.6"
+  "release_url": "https://github.com/…/releases/tag/v1.2.7"
 }
 ```
 
@@ -143,9 +146,9 @@ ECDSA-подпись, поэтому relay не может подменить ex
 1. Приватный репозиторий: `ghe-company-official/nVielLauncher-releases`.
 2. Fine-grained token для лаунчера: только этот репозиторий, `Contents: Read`.
 3. Для публикации нужен отдельный token с `Contents: Read and write`; в лаунчер его не вставляйте.
-4. Соберите и подпишите exe, создайте Release с тегом версии (например, `v1.2.6`) и
+4. Соберите и подпишите exe, создайте Release с тегом версии (например, `v1.2.7`) и
    прикрепите `nVielLauncher.exe`, `nVielLauncher.exe.sig`, `manifest.json`,
-   `manifest.json.sig` и `nviel-26.12.12.jar`.
+   `manifest.json.sig` и `nviel-26.12.13.jar`.
 
 Публичный исходный репозиторий `nVielLauncher` не используется для обновлений и не
 содержит exe/jar/секретов.

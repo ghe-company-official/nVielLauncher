@@ -45,8 +45,8 @@ public sealed class VersionUtilTests
     [Fact]
     public void ProductVersionIs126Global()
     {
-        Assert.Equal("1.2.6", AppInfo.VersionLabel);
-        Assert.Equal("1.2.6 Global", AppInfo.DisplayVersion);
+        Assert.Equal("1.2.7", AppInfo.VersionLabel);
+        Assert.Equal("1.2.7 Global", AppInfo.DisplayVersion);
     }
 }
 

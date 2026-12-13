@@ -330,8 +330,17 @@
                                             <TextBlock Text="Сервера" Margin="13,0,0,0" FontSize="13.5" />
                                         </StackPanel>
                                     </Button>
+                                    <Button x:Name="NavFriendsButton" Style="{StaticResource NavButton}" Tag="friends" Click="Nav_Click"
+                                            Margin="0,4,0,0" ToolTip="Друзья и группа nViel (Ctrl+6)">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Data="{DynamicResource IconUsers}" Width="17" Height="17" Stretch="Uniform"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                            <TextBlock Text="Друзья" Margin="13,0,0,0" FontSize="13.5" />
+                                        </StackPanel>
+                                    </Button>
                                     <Button x:Name="NavSettingsButton" Style="{StaticResource NavButton}" Tag="settings" Click="Nav_Click"
-                                            Margin="0,4,0,0" ToolTip="Настройки (Ctrl+6 или Ctrl+,)">
+                                            Margin="0,4,0,0" ToolTip="Настройки (Ctrl+7 или Ctrl+,)">
                                         <StackPanel Orientation="Horizontal">
                                             <Path Data="{DynamicResource IconSettings}" Width="17" Height="17" Stretch="Uniform"
                                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />

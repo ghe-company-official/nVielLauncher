@@ -17,6 +17,7 @@ public static class AppServices
     public static LauncherService Launcher { get; private set; } = null!;
     public static UpdateService Updates { get; private set; } = null!;
     public static ClientModService ClientMods { get; private set; } = null!;
+    public static FriendsService Friends { get; private set; } = null!;
 
     public static void Initialize()
     {
@@ -36,6 +37,7 @@ public static class AppServices
         Installer = new MinecraftInstaller(Http);
         Updates = new UpdateService();
         ClientMods = new ClientModService(Settings, Instances, Updates);
+        Friends = new FriendsService(Settings);
         Launcher = new LauncherService(Settings, Java, Installer, Mods, Modrinth);
     }
 }

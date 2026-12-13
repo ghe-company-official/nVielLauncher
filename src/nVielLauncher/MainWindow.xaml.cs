@@ -96,6 +96,7 @@ public partial class MainWindow : Window
         _navButtons.Add(("mods", NavModsButton));
         _navButtons.Add(("modpacks", NavModpacksButton));
         _navButtons.Add(("servers", NavServersButton));
+        _navButtons.Add(("friends", NavFriendsButton));
         _navButtons.Add(("settings", NavSettingsButton));
 
         Notify.Raised += OnToast;
@@ -383,6 +384,7 @@ public partial class MainWindow : Window
             "mods" => GetPage("mods", () => new ModsView()),
             "modpacks" => GetPage("modpacks", () => new ModpacksView()),
             "servers" => GetPage("servers", () => new ServersView()),
+            "friends" => GetPage("friends", () => new FriendsView()),
             "settings" => GetPage("settings", () => new SettingsView()),
             "migration" => GetPage("migration", () => new MigrationView()),
             "conflicts" => GetPage("conflicts", () => new ModConflictView()),
@@ -468,7 +470,7 @@ public partial class MainWindow : Window
     public void OnInstanceChanged()
     {
         RefreshProfile();
-        foreach (var key in new[] { "home", "instances", "mods", "modpacks", "servers", "settings", "conflicts", "backups" })
+        foreach (var key in new[] { "home", "instances", "mods", "modpacks", "servers", "friends", "settings", "conflicts", "backups" })
         {
             if (!_pages.TryGetValue(key, out var page) || ReferenceEquals(page, PageHost.Content)) continue;
             if (page is IRefreshable refreshable) refreshable.Refresh();
@@ -502,7 +504,8 @@ public partial class MainWindow : Window
             Key.D3 or Key.NumPad3 => "mods",
             Key.D4 or Key.NumPad4 => "modpacks",
             Key.D5 or Key.NumPad5 => "servers",
-            Key.D6 or Key.NumPad6 => "settings",
+            Key.D6 or Key.NumPad6 => "friends",
+            Key.D7 or Key.NumPad7 => "settings",
             Key.OemComma => "settings",
             _ => null
         };
@@ -564,7 +567,8 @@ public partial class MainWindow : Window
             "mods" => 2,
             "modpacks" => 3,
             "servers" => 4,
-            "settings" => 5,
+            "friends" => 5,
+            "settings" => 6,
             _ => -1
         };
 
@@ -955,6 +959,7 @@ public partial class MainWindow : Window
         "mods" => NavModsButton,
         "modpacks" => NavModpacksButton,
         "servers" => NavServersButton,
+        "friends" => NavFriendsButton,
         "settings" => NavSettingsButton,
         "play" => (PageHost.Content as FrameworkElement)?.FindName("PlayButton") as FrameworkElement,
         _ => null
