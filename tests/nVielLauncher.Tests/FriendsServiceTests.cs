@@ -110,7 +110,8 @@ public sealed class FriendsServiceTests : IDisposable
         var guest = new FriendsService(new SettingsService(new LauncherSettings { GameDirectory = guestRoot }));
 
         var result = guest.Join(invite);
-        Assert.StartsWith("Подключаемся", result);
+        Assert.True(result.Ok);
+        Assert.StartsWith("Подключаемся", result.Message);
         Assert.Equal("join", guest.Mode);
         Assert.Equal(invite, guest.LastJoin);
 
@@ -126,13 +127,17 @@ public sealed class FriendsServiceTests : IDisposable
     {
         var service = CreateService("PUBKEY");
 
-        Assert.Contains("собственный", service.AddFriend("NV1-PUBKEY", ""));
-        Assert.Contains("NV1-", service.AddFriend("XYZ", ""));
+        Assert.Contains("собственный", service.AddFriend("NV1-PUBKEY", "").Message);
+        Assert.Contains("NV1-", service.AddFriend("XYZ", "").Message);
 
-        Assert.Equal("Друг добавлен", service.AddFriend("NV1-OTHER", "Other"));
+        var added = service.AddFriend("NV1-OTHER", "Other");
+        Assert.True(added.Ok);
+        Assert.Equal("Друг добавлен", added.Message);
         Assert.Single(service.Friends());
 
-        Assert.Equal("Этот друг уже добавлен", service.AddFriend("NV1-OTHER", ""));
+        var duplicate = service.AddFriend("NV1-OTHER", "");
+        Assert.True(duplicate.Ok);
+        Assert.Equal("Этот друг уже добавлен", duplicate.Message);
         Assert.Single(service.Friends());
 
         Assert.True(service.RemoveFriend("NV1-OTHER"));

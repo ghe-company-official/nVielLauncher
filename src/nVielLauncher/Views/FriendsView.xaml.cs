@@ -249,27 +249,27 @@ public partial class FriendsView : UserControl, IRefreshable
         var raw = (InviteBox.Text ?? "").Trim();
         var result = AppServices.Friends.Join(raw);
 
-        if (result.StartsWith("Подключаемся", StringComparison.Ordinal))
+        if (result.Ok)
         {
             JoinStatus.Foreground = (System.Windows.Media.Brush)FindResource("AccentBrush");
-            JoinStatus.Text = result;
+            JoinStatus.Text = result.Message;
             InviteBox.Text = "";
             Refresh();
-            Notify.Show("Вход сохранён", result, "success");
+            Notify.Show("Вход сохранён", result.Message, "success");
             Launch();
             return;
         }
 
         JoinStatus.Foreground = (System.Windows.Media.Brush)FindResource("DangerBrush");
-        JoinStatus.Text = result;
+        JoinStatus.Text = result.Message;
     }
 
     private void AddFriend_Click(object sender, RoutedEventArgs e)
     {
         var result = AppServices.Friends.AddFriend(FriendCodeBox.Text ?? "", FriendNameBox.Text ?? "");
-        var added = result is "Друг добавлен";
-        Notify.Show(added ? "Друг добавлен" : "Не получилось", result, added ? "success" : "error");
-        if (!added) return;
+        Notify.Show(result.Ok ? "Друг добавлен" : "Не получилось", result.Message,
+            result.Ok ? "success" : "error");
+        if (!result.Ok) return;
 
         FriendCodeBox.Text = "";
         FriendNameBox.Text = "";

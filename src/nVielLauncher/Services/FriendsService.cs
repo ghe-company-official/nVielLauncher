@@ -13,6 +13,9 @@ namespace nVielLauncher.Services;
 /// <summary>Разобранный код-приглашение NVI1-… из клиентского мода.</summary>
 public sealed record FriendInvite(string Address, int Port, string FriendCode, string Nickname);
 
+/// <summary>Результат действия со списком друзей или группой.</summary>
+public sealed record FriendsActionResult(bool Ok, string Message);
+
 /// <summary>Строка списка друзей для экрана лаунчера.</summary>
 public sealed class FriendEntry
 {
@@ -21,6 +24,8 @@ public sealed class FriendEntry
     public string Note { get; init; } = "";
 
     public string ShortCode => FriendsService.ShortCode(Code);
+
+    public string Initials => ShortCode.Length >= 2 ? ShortCode[..2] : ShortCode;
 
     public string DisplayName => string.IsNullOrWhiteSpace(Name)
         ? (string.IsNullOrWhiteSpace(Note) ? "Друг " + ShortCode : Note)
@@ -261,9 +266,10 @@ public sealed class FriendsService
     }
 
     /// <summary>Saves join mode with the invite code and enables Friends before launch.</summary>
-    public string Join(string raw)
+    public FriendsActionResult Join(string raw)
     {
-        if (!TryParseInvite(raw, out var invite, out var error)) return error;
+        if (!TryParseInvite(raw, out var invite, out var error))
+            return new FriendsActionResult(false, error);
 
         var root = ReadFriendsRoot();
         root["mode"] = "join";
@@ -275,7 +281,8 @@ public sealed class FriendsService
 
         EnsureModEnabled(null, null);
         Log.Write($"FRIENDS: вход в группу {invite.Nickname} ({invite.Address}:{invite.Port}).");
-        return "Подключаемся к " + (string.IsNullOrWhiteSpace(invite.Nickname) ? "другу" : invite.Nickname);
+        return new FriendsActionResult(true,
+            "Подключаемся к " + (string.IsNullOrWhiteSpace(invite.Nickname) ? "другу" : invite.Nickname));
     }
 
     public void ClearMode()
@@ -287,19 +294,19 @@ public sealed class FriendsService
         Log.Write("FRIENDS: режим группы сброшен.");
     }
 
-    public string AddFriend(string rawCode, string name)
+    public FriendsActionResult AddFriend(string rawCode, string name)
     {
         var code = (rawCode ?? "").Trim();
-        if (code.Length == 0) return "Вставь код друга (NV1-…)";
+        if (code.Length == 0) return new FriendsActionResult(false, "Вставь код друга (NV1-…)");
         if (!code.StartsWith(FriendCodePrefix, StringComparison.OrdinalIgnoreCase))
-            return "Код друга должен начинаться с NV1-";
+            return new FriendsActionResult(false, "Код друга должен начинаться с NV1-");
         if (string.Equals(code, FriendCode, StringComparison.OrdinalIgnoreCase))
-            return "Это твой собственный код.";
+            return new FriendsActionResult(false, "Это твой собственный код.");
 
         var root = ReadFriendsRoot();
-        var added = AddFriendToRoot(root, code, (name ?? "").Trim());
+        var message = AddFriendToRoot(root, code, (name ?? "").Trim());
         WriteFriendsRoot(root);
-        return added;
+        return new FriendsActionResult(true, message);
     }
 
     public bool RemoveFriend(string code)
@@ -345,9 +352,13 @@ public sealed class FriendsService
                 configName = "default";
                 configPath = Path.Combine(GameNvielDirectory, "configs", configName + ".nvl");
             }
-            if (!File.Exists(configPath)) return false;
 
-            var root = JsonNode.Parse(File.ReadAllText(configPath, Encoding.UTF8)) as JsonObject ?? new JsonObject();
+            Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+
+            var root = File.Exists(configPath)
+                ? JsonNode.Parse(File.ReadAllText(configPath, Encoding.UTF8)) as JsonObject
+                : new JsonObject { ["config"] = configName };
+            root ??= new JsonObject { ["config"] = configName };
             if (root["modules"] is not JsonObject modules)
             {
                 modules = new JsonObject();

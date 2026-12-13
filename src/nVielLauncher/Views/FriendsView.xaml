@@ -209,7 +209,7 @@
                         </StackPanel>
                     </Button>
                     <TextBlock x:Name="JoinStatus" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
-                               Margin="2,8,0,0" TextWrapping="Wrap" Text="Код одноразовый: друг создаёт группу заново, если код устарел." />
+                               Margin="2,8,0,0" TextWrapping="Wrap" Text="Код работает, пока друг держит группу." />
                 </StackPanel>
             </Border>
         </Grid>
@@ -275,7 +275,7 @@
                                             </Grid.ColumnDefinitions>
                                             <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource SurfaceHoverBrush}"
                                                     BorderBrush="{DynamicResource StrokeStrongBrush}" BorderThickness="1">
-                                                <TextBlock Text="{Binding ShortCode}" FontSize="9" FontWeight="SemiBold"
+                                                <TextBlock Text="{Binding Initials}" FontSize="9.5" FontWeight="SemiBold"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Foreground="{DynamicResource AccentBrush}" />
                                             </Border>
@@ -315,9 +315,13 @@
                 </Grid>
 
                 <Grid Grid.Row="3" Margin="2,6,4,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <TextBlock x:Name="NetworkText" Text="" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button x:Name="FirewallButton" Style="{StaticResource LinkButton}" Click="Firewall_Click"
                                 ToolTip="Разрешить порт группы в брандмауэре Windows (потребуется подтверждение)">
                             <TextBlock Text="Брандмауэр" />
