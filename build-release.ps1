@@ -98,7 +98,10 @@ if ($ModJar -and (Test-Path $ModJar)) {
 }
 
 if (-not $ModVersion -and $modFile) {
-    $match = [regex]::Match((Split-Path -Leaf $modFile), '(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.\-]+)?)')
+    # Strip the extension first: "nviel-26.12.15-afterglow.jar" must yield
+    # "26.12.15-afterglow", not "26.12.15-afterglow.jar".
+    $modStem = [System.IO.Path]::GetFileNameWithoutExtension((Split-Path -Leaf $modFile))
+    $match = [regex]::Match($modStem, '(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.\-]+)?)')
     if ($match.Success) { $ModVersion = $match.Groups[1].Value }
 }
 if (-not $ModVersion) { $ModVersion = "1.0.0" }

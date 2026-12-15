@@ -6,7 +6,7 @@
 оффлайн-вход, моды с Modrinth, сборки `.mrpack`, сервера, профили, обучение и
 диагностика падений.
 
-Текущая версия: **1.2.7 Global** («Circle»).
+Текущая версия: **1.2.8 Global** («Afterglow»).
 
 ## Возможности
 
@@ -66,7 +66,7 @@ single-instance mutex, поэтому может работать паралле
 ```json
 {
   "schema": 1,
-  "launcher": { "version": "1.2.7", "asset": "nVielLauncher.exe", "sha256": "…", "size": 0 },
+  "launcher": { "version": "1.2.8", "asset": "nVielLauncher.exe", "sha256": "…", "size": 0 },
   "client_mod": {
     "version": "26.12.12",
     "asset": "nviel-26.12.12.jar",
@@ -125,15 +125,15 @@ GET https://updates.example.com/nviel/latest?channel=stable
 
 ```json
 {
-  "version": "1.2.7",
-  "tag": "v1.2.7",
-  "name": "nViel Launcher 1.2.7 Global",
+  "version": "1.2.8",
+  "tag": "v1.2.8",
+  "name": "nViel Launcher 1.2.8 Global",
   "notes": "Что нового...",
   "download_url": "https://updates.example.com/nviel/nVielLauncher.exe",
   "signature_url": "https://updates.example.com/nviel/nVielLauncher.exe.sig",
   "size": 84483337,
   "sha256": "…",
-  "release_url": "https://github.com/…/releases/tag/v1.2.7"
+  "release_url": "https://github.com/…/releases/tag/v1.2.8"
 }
 ```
 
@@ -146,9 +146,9 @@ ECDSA-подпись, поэтому relay не может подменить ex
 1. Приватный репозиторий: `ghe-company-official/nVielLauncher-releases`.
 2. Fine-grained token для лаунчера: только этот репозиторий, `Contents: Read`.
 3. Для публикации нужен отдельный token с `Contents: Read and write`; в лаунчер его не вставляйте.
-4. Соберите и подпишите exe, создайте Release с тегом версии (например, `v1.2.7`) и
+4. Соберите и подпишите exe, создайте Release с тегом версии (например, `v1.2.8`) и
    прикрепите `nVielLauncher.exe`, `nVielLauncher.exe.sig`, `manifest.json`,
-   `manifest.json.sig` и `nviel-26.12.13.jar`.
+   `manifest.json.sig` и `nviel-26.12.15.jar`.
 
 Публичный исходный репозиторий `nVielLauncher` не используется для обновлений и не
 содержит exe/jar/секретов.
